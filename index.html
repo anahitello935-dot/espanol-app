@@ -1,0 +1,817 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="theme-color" content="#764ba2">
+<title>Español MCER</title>
+<link rel="manifest" href="manifest.json">
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; font-family: 'Segoe UI', system-ui, sans-serif; }
+  body { background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); min-height: 100vh; padding: 15px; color: #333; }
+  .container { max-width: 900px; margin: 0 auto; }
+  header { text-align: center; color: white; margin-bottom: 12px; }
+  header h1 { font-size: 1.7rem; }
+  header p { opacity: 0.9; font-size: 0.85rem; }
+  .selector-row { display: flex; gap: 6px; justify-content: center; margin-bottom: 10px; flex-wrap: wrap; }
+  .pill { padding: 7px 14px; border: 2px solid white; background: transparent; color: white; border-radius: 25px; cursor: pointer; font-weight: 600; font-size: 0.85rem; transition: all 0.3s; }
+  .pill.active { background: white; color: #764ba2; }
+  .tabs { display: flex; gap: 5px; margin-bottom: 12px; justify-content: center; flex-wrap: wrap; }
+  .tab { padding: 8px 11px; background: rgba(255,255,255,0.2); color: white; border: none; border-radius: 9px; cursor: pointer; font-size: 0.75rem; font-weight: 600; transition: all 0.3s; }
+  .tab.active { background: white; color: #764ba2; }
+  .panel { background: white; border-radius: 20px; padding: 22px; box-shadow: 0 20px 60px rgba(0,0,0,0.3); min-height: 400px; }
+  .category-select { width: 100%; padding: 10px; border-radius: 10px; border: 2px solid #e0e0e0; font-size: 0.95rem; margin-bottom: 15px; cursor: pointer; }
+  .flashcard { background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); color: white; border-radius: 20px; padding: 45px 22px; text-align: center; min-height: 240px; display: flex; flex-direction: column; justify-content: center; position: relative; cursor: pointer; }
+  .flashcard .word { font-size: 1.9rem; font-weight: 700; margin-bottom: 8px; }
+  .flashcard .translation { font-size: 1.1rem; opacity: 0.9; }
+  .flashcard .hint { margin-top: 15px; font-size: 0.85rem; opacity: 0.7; }
+  .flashcard.hidden .word, .flashcard.hidden .translation { visibility: hidden; }
+  .flashcard .reveal-msg { position: absolute; top: 50%; left: 50%; transform: translate(-50%,-50%); font-size: 1.05rem; font-weight: 600; }
+  .flashcard:not(.hidden) .reveal-msg { display: none; }
+  .controls { display: flex; gap: 7px; margin-top: 13px; justify-content: center; flex-wrap: wrap; }
+  .btn { padding: 9px 16px; border-radius: 10px; border: none; cursor: pointer; font-weight: 600; font-size: 0.85rem; transition: all 0.3s; }
+  .btn-primary { background: #764ba2; color: white; }
+  .btn-secondary { background: #f0f0f0; color: #333; }
+  .btn-audio { background: #ff9800; color: white; }
+  .btn-mic { background: #e91e63; color: white; }
+  .btn-mic.recording { background: #f44336; animation: pulse 1s infinite; }
+  @keyframes pulse { 0%,100%{transform:scale(1)} 50%{transform:scale(1.05)} }
+  .progress-bar { height: 8px; background: #e0e0e0; border-radius: 4px; margin-bottom: 15px; overflow: hidden; }
+  .progress-fill { height: 100%; background: linear-gradient(90deg, #667eea, #764ba2); transition: width 0.3s; }
+  .quiz-question { font-size: 1.4rem; text-align: center; margin-bottom: 20px; font-weight: 700; }
+  .quiz-options { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  .quiz-option { padding: 15px; border: 2px solid #e0e0e0; border-radius: 12px; background: white; cursor: pointer; font-size: 0.92rem; font-weight: 500; }
+  .quiz-option.correct { background: #4caf50; color: white; border-color: #4caf50; }
+  .quiz-option.wrong { background: #f44336; color: white; border-color: #f44336; }
+  .conv-box { background: #f8f9ff; border-left: 4px solid #764ba2; padding: 18px; border-radius: 12px; margin-bottom: 15px; }
+  .conv-context { font-size: 0.75rem; color: #666; margin-bottom: 6px; text-transform: uppercase; letter-spacing: 1px; }
+  .conv-text { font-size: 1.2rem; font-weight: 600; color: #333; }
+  .response-input { width: 100%; padding: 11px; border: 2px solid #e0e0e0; border-radius: 10px; font-size: 0.95rem; margin-bottom: 10px; }
+  .feedback { padding: 13px; border-radius: 10px; margin-top: 13px; text-align: center; font-weight: 600; }
+  .feedback.success { background: #d4edda; color: #155724; }
+  .feedback.info { background: #d1ecf1; color: #0c5460; }
+  .pron-word { font-size: 2.3rem; text-align: center; font-weight: 700; color: #764ba2; margin: 15px 0; }
+  .pron-phonetic { text-align: center; font-size: 1.05rem; color: #666; margin-bottom: 12px; font-family: monospace; }
+  .pron-tip { text-align: center; font-size: 0.88rem; color: #ff9800; margin-bottom: 12px; font-weight: 600; }
+  .transcript-box { background: #f8f9ff; border-radius: 12px; padding: 13px; min-height: 55px; margin-top: 13px; font-size: 0.9rem; font-style: italic; }
+  .result { text-align: center; padding: 20px; }
+  .result h2 { font-size: 1.7rem; margin-bottom: 10px; color: #764ba2; }
+  .result .score-big { font-size: 3.2rem; font-weight: 700; color: #4caf50; margin: 15px 0; }
+  .role-scenario { background: linear-gradient(135deg, #ff9800, #ff5722); color: white; padding: 16px; border-radius: 15px; margin-bottom: 13px; text-align: center; }
+  .role-scenario h3 { font-size: 1.05rem; margin-bottom: 4px; }
+  .role-scenario p { font-size: 0.82rem; opacity: 0.9; }
+  .chat-window { background: #f8f9ff; border-radius: 15px; padding: 13px; max-height: 320px; overflow-y: auto; margin-bottom: 13px; border: 2px solid #e0e0e0; }
+  .chat-msg { padding: 9px 13px; border-radius: 15px; margin-bottom: 9px; max-width: 85%; }
+  .chat-msg.them { background: white; border: 1px solid #e0e0e0; }
+  .chat-msg.you { background: #764ba2; color: white; margin-left: auto; }
+  .chat-msg .speaker { font-size: 0.65rem; opacity: 0.7; margin-bottom: 2px; text-transform: uppercase; }
+  .role-options { display: flex; flex-direction: column; gap: 7px; margin-top: 10px; }
+  .role-option { padding: 11px 14px; border: 2px solid #e0e0e0; border-radius: 10px; background: white; cursor: pointer; text-align: left; font-size: 0.92rem; font-weight: 500; }
+  .dictation-big-btn { width: 90px; height: 90px; border-radius: 50%; background: linear-gradient(135deg, #667eea, #764ba2); border: none; color: white; font-size: 2.2rem; cursor: pointer; margin: 15px auto; display: block; }
+  .dictation-input { width: 100%; padding: 13px; border: 2px solid #e0e0e0; border-radius: 10px; font-size: 1.05rem; margin: 13px 0; text-align: center; }
+  .stats-grid { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 10px; margin-bottom: 18px; }
+  .stat-card { background: linear-gradient(135deg, #667eea, #764ba2); color: white; padding: 16px; border-radius: 13px; text-align: center; }
+  .stat-card .stat-num { font-size: 1.7rem; font-weight: 700; }
+  .stat-card .stat-label { font-size: 0.72rem; opacity: 0.9; margin-top: 4px; }
+  .badges-grid { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 12px; margin-bottom: 18px; }
+  .badge-card { background: #f8f9ff; border-radius: 13px; padding: 15px; text-align: center; border: 2px solid #e0e0e0; }
+  .badge-card.unlocked { background: linear-gradient(135deg, #ffd700, #ff8c00); color: white; border-color: #ffd700; }
+  .badge-card.locked { opacity: 0.4; filter: grayscale(1); }
+  .badge-emoji { font-size: 2.2rem; }
+  .badge-name { font-size: 0.75rem; font-weight: 700; margin-top: 5px; }
+  .badge-desc { font-size: 0.65rem; opacity: 0.8; margin-top: 3px; }
+  .phrase-card { background: #f8f9ff; border-left: 4px solid #764ba2; padding: 15px; border-radius: 12px; margin-bottom: 10px; }
+  .phrase-es { font-size: 1.15rem; font-weight: 600; margin-bottom: 4px; }
+  .phrase-trans { font-size: 0.9rem; color: #666; font-style: italic; }
+  .test-option { padding: 13px; border: 2px solid #e0e0e0; border-radius: 10px; background: white; cursor: pointer; text-align: left; font-size: 0.95rem; margin-bottom: 8px; width: 100%; }
+  .test-q { font-size: 1.25rem; text-align: center; font-weight: 700; margin-bottom: 15px; }
+  @media (max-width: 600px) { .quiz-options { grid-template-columns: 1fr; } .stats-grid, .badges-grid { grid-template-columns: 1fr 1fr; } }
+</style>
+</head>
+<body>
+<div class="container">
+  <header>
+    <h1>🇪🇸 Español MCER</h1>
+    <p>A1 · A2 · B1 · B2 — Práctica completa</p>
+  </header>
+  <div class="selector-row">
+    <button class="pill lang-btn active" data-lang="en">English</button>
+    <button class="pill lang-btn" data-lang="hi">हिन्दी</button>
+    <button class="pill lang-btn" data-lang="pa">ਪੰਜਾਬੀ</button>
+  </div>
+  <div class="selector-row">
+    <button class="pill level-btn active" data-level="A1">A1</button>
+    <button class="pill level-btn" data-level="A2">A2</button>
+    <button class="pill level-btn" data-level="B1">B1</button>
+    <button class="pill level-btn" data-level="B2">B2</button>
+  </div>
+  <div class="tabs">
+    <button class="tab active" data-tab="flashcards">📇 Vocab</button>
+    <button class="tab" data-tab="quiz">🧠 Quiz</button>
+    <button class="tab" data-tab="pronunciation">🎤 Pronun.</button>
+    <button class="tab" data-tab="interaction">💬 Interac.</button>
+    <button class="tab" data-tab="roleplay">🎭 Role-Play</button>
+    <button class="tab" data-tab="dictation">✍️ Dictado</button>
+    <button class="tab" data-tab="phrases">📖 Frases</button>
+    <button class="tab" data-tab="badges">🏆 Logros</button>
+    <button class="tab" data-tab="test">📝 Test</button>
+    <button class="tab" data-tab="progress">📊 Progreso</button>
+  </div>
+  <div class="panel" id="panel"></div>
+</div>
+
+<script>
+const content = {
+  A1: {
+    categories: {
+      saludos: { name: { en: "Greetings", hi: "अभिवादन", pa: "ਅਭਿਵਾਦਨ" }, words: [
+        { es: "Hola", en: "Hello", hi: "नमस्ते", pa: "ਸਤ ਸ੍ਰੀ ਅਕਾਲ" },
+        { es: "Buenos días", en: "Good morning", hi: "सुप्रभात", pa: "ਸ਼ੁਭ ਸਵੇਰ" },
+        { es: "Gracias", en: "Thank you", hi: "धन्यवाद", pa: "ਧੰਨਵਾਦ" },
+        { es: "Por favor", en: "Please", hi: "कृपया", pa: "ਕਿਰਪਾ ਕਰਕੇ" },
+        { es: "Adiós", en: "Goodbye", hi: "अलविदा", pa: "ਅਲਵਿਦਾ" },
+        { es: "¿Cómo estás?", en: "How are you?", hi: "आप कैसे हैं?", pa: "ਤੁਸੀਂ ਕਿਵੇਂ ਹੋ?" }
+      ]},
+      direcciones: { name: { en: "Directions", hi: "दिशाएँ", pa: "ਦਿਸ਼ਾਵਾਂ" }, words: [
+        { es: "¿Dónde está?", en: "Where is it?", hi: "यह कहाँ है?", pa: "ਇਹ ਕਿੱਥੇ ਹੈ?" },
+        { es: "A la derecha", en: "To the right", hi: "दाईं ओर", pa: "ਸੱਜੇ ਪਾਸੇ" },
+        { es: "A la izquierda", en: "To the left", hi: "बाईं ओर", pa: "ਖੱਬੇ ਪਾਸੇ" },
+        { es: "Todo recto", en: "Straight ahead", hi: "सीधे", pa: "ਸਿੱਧਾ" },
+        { es: "Cerca", en: "Near", hi: "पास", pa: "ਨੇੜੇ" },
+        { es: "Lejos", en: "Far", hi: "दूर", pa: "ਦੂਰ" }
+      ]},
+      precios: { name: { en: "Prices", hi: "कीमतें", pa: "ਕੀਮਤਾਂ" }, words: [
+        { es: "¿Cuánto cuesta?", en: "How much?", hi: "कितने का है?", pa: "ਕਿੰਨੇ ਦਾ ਹੈ?" },
+        { es: "Es caro", en: "It's expensive", hi: "महंगा है", pa: "ਮਹਿੰਗਾ ਹੈ" },
+        { es: "Es barato", en: "It's cheap", hi: "सस्ता है", pa: "ਸਸਤਾ ਹੈ" },
+        { es: "El dinero", en: "Money", hi: "पैसा", pa: "ਪੈਸਾ" },
+        { es: "Efectivo", en: "Cash", hi: "नकद", pa: "ਨਕਦ" }
+      ]},
+      clima: { name: { en: "Weather", hi: "मौसम", pa: "ਮੌਸਮ" }, words: [
+        { es: "¿Qué tiempo hace?", en: "What's the weather?", hi: "मौसम कैसा है?", pa: "ਮੌਸਮ ਕਿਹੋ ਜਿਹਾ ਹੈ?" },
+        { es: "Hace sol", en: "It's sunny", hi: "धूप है", pa: "ਧੁੱਪ ਹੈ" },
+        { es: "Hace frío", en: "It's cold", hi: "ठंड है", pa: "ਠੰਡ ਹੈ" },
+        { es: "Hace calor", en: "It's hot", hi: "गर्मी है", pa: "ਗਰਮੀ ਹੈ" },
+        { es: "Está lloviendo", en: "It's raining", hi: "बारिश हो रही है", pa: "ਮੀਂਹ ਪੈ ਰਿਹਾ ਹੈ" }
+      ]}
+    },
+    quiz: [
+      { q: "¿Cómo se dice 'Hello'?", options: ["Hola", "Adiós", "Gracias", "Por favor"], correct: "Hola" },
+      { q: "¿Qué significa '¿Cuánto cuesta?'", options: ["Where?", "How much?", "What time?", "How are you?"], correct: "How much?" },
+      { q: "¿Qué significa 'A la derecha'?", options: ["Left", "Right", "Straight", "Far"], correct: "Right" },
+      { q: "Si 'Hace frío', hace...", options: ["Calor", "Frío", "Sol", "Viento"], correct: "Frío" }
+    ],
+    pronunciation: [
+      { es: "¿Dónde está?", phonetic: "DOHN-deh es-TAH", tip: "La 'd' entre vocales es suave" },
+      { es: "¿Cuánto cuesta?", phonetic: "KWAHN-toh KWEHS-tah", tip: "La 'c' suena 'k'" },
+      { es: "Hace frío", phonetic: "AH-seh FREE-oh", tip: "La 'h' es muda" }
+    ],
+    interaction: [
+      { context: "Pedir dirección", question: "Disculpe, ¿dónde está el baño?", en: "Where is the bathroom?", hi: "बाथरूम कहाँ है?", pa: "ਬਾਥਰੂਮ ਕਿੱਥੇ ਹੈ?", expected: ["derecha", "izquierda", "recto", "está"], example: "Está todo recto, a la derecha", exampleEn: "It's straight ahead, to the right" },
+      { context: "Precio", question: "¿Cuánto cuesta esta camiseta?", en: "How much is this T-shirt?", hi: "यह टी-शर्ट कितने की है?", pa: "ਇਹ ਟੀ-ਸ਼ਰਟ ਕਿੰਨੇ ਦੀ ਹੈ?", expected: ["cuesta", "euros", "es"], example: "Cuesta diez euros", exampleEn: "It costs ten euros" },
+      { context: "Clima", question: "¿Qué tiempo hace hoy?", en: "What's the weather today?", hi: "आज मौसम कैसा है?", pa: "ਅੱਜ ਮੌਸਮ ਕਿਹੋ ਜਿਹਾ ਹੈ?", expected: ["sol", "frío", "calor", "lloviendo", "nublado"], example: "Hoy hace sol y hace calor", exampleEn: "Today it's sunny and hot" }
+    ],
+    roleplay: [
+      { id: "cafe_a1", title: "En la cafetería", scenario: "Pides un café", steps: [
+        { them: "¡Buenos días! ¿Qué desea?", options: ["Un café, por favor", "Gracias", "Adiós"], correct: 0 },
+        { them: "¿Solo o con leche?", options: ["Con leche, por favor", "No entiendo", "Sí"], correct: 0 },
+        { them: "¿Algo más?", options: ["No, gracias. ¿Cuánto es?", "Sí, un pan", "Adiós"], correct: 0 },
+        { them: "Son dos euros con cincuenta.", options: ["Aquí tiene. Gracias", "No tengo dinero", "Es muy caro"], correct: 0 }
+      ]},
+      { id: "tienda_a1", title: "En la tienda", scenario: "Compras una camiseta", steps: [
+        { them: "Hola, ¿puedo ayudarle?", options: ["Sí, busco una camiseta", "No, gracias", "Adiós"], correct: 0 },
+        { them: "¿Qué talla?", options: ["La talla mediana", "Es caro", "Me gusta"], correct: 0 },
+        { them: "¿Cuánto cuesta?", options: ["Cuesta quince euros", "Es muy caro", "Me lo llevo"], correct: 0 }
+      ]}
+    ],
+    phrases: [
+      { es: "Hola, me llamo Ana. ¿Y tú?", en: "Hi, my name is Ana. And you?", hi: "नमस्ते, मेरा नाम एना है। और तुम?", pa: "ਸਤ ਸ੍ਰੀ ਅਕਾਲ, ਮੇਰਾ ਨਾਮ ਐਨਾ ਹੈ। ਅਤੇ ਤੁਸੀਂ?" },
+      { es: "¿Dónde está el baño, por favor?", en: "Where is the bathroom, please?", hi: "बाथरूम कहाँ है, कृपया?", pa: "ਬਾਥਰੂਮ ਕਿੱਥੇ ਹੈ, ਕਿਰਪਾ ਕਰਕੇ?" },
+      { es: "¿Cuánto cuesta esto?", en: "How much does this cost?", hi: "यह कितने का है?", pa: "ਇਹ ਕਿੰਨੇ ਦਾ ਹੈ?" }
+    ]
+  },
+  A2: {
+    categories: {
+      direcciones: { name: { en: "Adv. Directions", hi: "उन्नत दिशाएँ", pa: "ਉੱਨਤ ਦਿਸ਼ਾਵਾਂ" }, words: [
+        { es: "La rotonda", en: "Roundabout", hi: "गोल चक्कर", pa: "ਗੋਲ ਚੱਕਰ" },
+        { es: "El semáforo", en: "Traffic light", hi: "ट्रैफ़िक लाइट", pa: "ਟ੍ਰੈਫ਼ਿਕ ਲਾਈਟ" },
+        { es: "Cruzar", en: "To cross", hi: "पार करना", pa: "ਪਾਰ ਕਰਨਾ" },
+        { es: "Girar", en: "To turn", hi: "मुड़ना", pa: "ਮੁੜਨਾ" },
+        { es: "La plaza", en: "The square", hi: "चौक", pa: "ਚੌਕ" },
+        { es: "El puente", en: "The bridge", hi: "पुल", pa: "ਪੁੱਲ" }
+      ]},
+      precios: { name: { en: "Shopping", hi: "खरीदारी", pa: "ਖਰੀਦਦਾਰੀ" }, words: [
+        { es: "La rebaja", en: "Discount", hi: "छूट", pa: "ਛੂਟ" },
+        { es: "La factura", en: "The bill", hi: "बिल", pa: "ਬਿੱਲ" },
+        { es: "El recibo", en: "The receipt", hi: "रसीद", pa: "ਰਸੀਦ" },
+        { es: "Devolver", en: "To return", hi: "वापस करना", pa: "ਵਾਪਸ ਕਰਨਾ" },
+        { es: "Probarse", en: "To try on", hi: "पहनकर देखना", pa: "ਪਹਿਨ ਕੇ ਦੇਖਣਾ" },
+        { es: "La talla", en: "Size", hi: "साइज़", pa: "ਸਾਈਜ਼" }
+      ]},
+      clima: { name: { en: "Seasons", hi: "ऋतुएँ", pa: "ਰੁੱਤਾਂ" }, words: [
+        { es: "La primavera", en: "Spring", hi: "वसंत", pa: "ਬਸੰਤ" },
+        { es: "El verano", en: "Summer", hi: "गर्मी", pa: "ਗਰਮੀ" },
+        { es: "El otoño", en: "Autumn", hi: "शरद", pa: "ਪਤਝੜ" },
+        { es: "El invierno", en: "Winter", hi: "सर्दी", pa: "ਸਰਦੀ" },
+        { es: "La tormenta", en: "Storm", hi: "तूफ़ान", pa: "ਤੂਫ਼ਾਨ" }
+      ]},
+      rutina: { name: { en: "Routine", hi: "दिनचर्या", pa: "ਦਿਨਚਰਿਆ" }, words: [
+        { es: "Levantarse", en: "To get up", hi: "उठना", pa: "ਉੱਠਣਾ" },
+        { es: "Desayunar", en: "To have breakfast", hi: "नाश्ता करना", pa: "ਨਾਸ਼ਤਾ ਕਰਨਾ" },
+        { es: "Trabajar", en: "To work", hi: "काम करना", pa: "ਕੰਮ ਕਰਨਾ" },
+        { es: "Almorzar", en: "To have lunch", hi: "दोपहर का खाना", pa: "ਦੁਪਹਿਰ ਦਾ ਖਾਣਾ" },
+        { es: "Cenar", en: "To have dinner", hi: "रात का खाना", pa: "ਰਾਤ ਦਾ ਖਾਣਾ" }
+      ]}
+    },
+    quiz: [
+      { q: "¿Qué significa 'La rotonda'?", options: ["Roundabout", "Street", "Bridge", "Square"], correct: "Roundabout" },
+      { q: "¿Qué significa 'Las rebajas'?", options: ["Sales", "Receipts", "Prices", "Bills"], correct: "Sales" },
+      { q: "Completa: ___ lloviendo mucho.", options: ["Está", "Es", "Hace", "Hay"], correct: "Está" },
+      { q: "Si 'Hace frío y nieva', es...", options: ["Verano", "Invierno", "Primavera", "Otoño"], correct: "Invierno" }
+    ],
+    pronunciation: [
+      { es: "La rotonda", phonetic: "lah roh-TOHN-dah", tip: "Enfatiza la segunda sílaba" },
+      { es: "El semáforo", phonetic: "ehl seh-MAH-foh-roh", tip: "La 'f' suave" },
+      { es: "Las rebajas", phonetic: "lahs reh-BAH-hahs", tip: "La 'j' suena 'h' aspirada" }
+    ],
+    interaction: [
+      { context: "Indicaciones", question: "¿Cómo puedo llegar a la estación?", en: "How can I get to the station?", hi: "स्टेशन कैसे पहुँचूँ?", pa: "ਸਟੇਸ਼ਨ ਕਿਵੇਂ ਪਹੁੰਚਾਂ?", expected: ["recto", "gire", "cruce", "rotonda", "semáforo"], example: "Siga todo recto, gire a la izquierda", exampleEn: "Go straight, turn left" },
+      { context: "Comprar", question: "¿Me puede hacer un descuento?", en: "Can you give me a discount?", hi: "क्या छूट दे सकते हैं?", pa: "ਕੀ ਛੂਟ ਦੇ ਸਕਦੇ ਹੋ?", expected: ["sí", "no", "lo siento", "no puedo"], example: "Lo siento, no puedo", exampleEn: "Sorry, I can't" },
+      { context: "Clima y planes", question: "¿Qué tiempo hace mañana?", en: "What's the weather tomorrow?", hi: "कल मौसम कैसा है?", pa: "ਕੱਲ੍ਹ ਮੌਸਮ ਕਿਹੋ ਜਿਹਾ ਹੈ?", expected: ["sol", "llover", "buen tiempo"], example: "Mañana va a hacer sol", exampleEn: "Tomorrow it'll be sunny" }
+    ],
+    roleplay: [
+      { id: "restaurante_a2", title: "En el restaurante", scenario: "Pides comida", steps: [
+        { them: "¿Mesa para cuántos?", options: ["Para dos personas", "No, gracias", "Solo"], correct: 0 },
+        { them: "¿Qué desea beber?", options: ["Una botella de agua", "La cuenta", "Nada"], correct: 0 },
+        { them: "¿Y para comer?", options: ["Una paella, por favor", "Ya he comido", "No tengo hambre"], correct: 0 },
+        { them: "¿Algo de postre?", options: ["Un helado, por favor", "No, gracias", "La cuenta"], correct: 0 }
+      ]},
+      { id: "hotel_a2", title: "En el hotel", scenario: "Pides habitación", steps: [
+        { them: "¿En qué puedo ayudarle?", options: ["Quiero una habitación", "Adiós", "No, gracias"], correct: 0 },
+        { them: "¿Para cuántas noches?", options: ["Para tres noches", "Una habitación", "No sé"], correct: 0 },
+        { them: "¿Individual o doble?", options: ["Doble, por favor", "Individual", "No entiendo"], correct: 0 },
+        { them: "Son cincuenta euros por noche.", options: ["Está bien, la tomo", "Es muy caro", "No tengo dinero"], correct: 0 }
+      ]}
+    ],
+    phrases: [
+      { es: "Ayer fui al cine con mis amigos", en: "Yesterday I went to the cinema with my friends", hi: "कल मैं सिनेमा गया", pa: "ਕੱਲ੍ਹ ਮੈਂ ਸਿਨੇਮਾ ਗਿਆ" },
+      { es: "Me gustaría reservar una mesa para dos", en: "I'd like to book a table for two", hi: "मैं दो लोगों के लिए मेज़ आरक्षित करना चाहूँगा", pa: "ਮੈਂ ਦੋ ਲੋਕਾਂ ਲਈ ਮੇਜ਼ ਬੁੱਕ ਕਰਨਾ ਚਾਹੁੰਦਾ ਹਾਂ" },
+      { es: "¿Puede repetir más despacio?", en: "Can you repeat more slowly?", hi: "क्या धीरे दोहरा सकते हैं?", pa: "ਕੀ ਹੌਲੀ ਦੁਹਰਾ ਸਕਦੇ ਹੋ?" }
+    ]
+  },
+  B1: {
+    categories: {
+      direcciones: { name: { en: "Directions", hi: "दिशा देना", pa: "ਦਿਸ਼ਾ ਦੇਣਾ" }, words: [
+        { es: "Seguir recto", en: "To continue straight", hi: "सीधे चलते रहना", pa: "ਸਿੱਧਾ ਚਲਦੇ ਰਹਿਣਾ" },
+        { es: "Desviarse", en: "To turn off", hi: "मुड़ जाना", pa: "ਮੁੜ ਜਾਣਾ" },
+        { es: "El cruce", en: "The crossroads", hi: "चौराहा", pa: "ਚੌਰਾਹਾ" },
+        { es: "La acera", en: "The sidewalk", hi: "फुटपाथ", pa: "ਫੁੱਟਪਾਥ" },
+        { es: "Estacionar", en: "To park", hi: "पार्क करना", pa: "ਪਾਰਕ ਕਰਨਾ" }
+      ]},
+      precios: { name: { en: "Negotiating", hi: "मोलभाव", pa: "ਮੋਲਭਾਅ" }, words: [
+        { es: "El presupuesto", en: "The budget", hi: "बजट", pa: "ਬਜਟ" },
+        { es: "La garantía", en: "The warranty", hi: "वारंटी", pa: "ਵਾਰੰਟੀ" },
+        { es: "El plazo", en: "The deadline", hi: "समय सीमा", pa: "ਸਮਾਂ ਸੀਮਾ" },
+        { es: "Negociar", en: "To negotiate", hi: "मोलभाव करना", pa: "ਮੋਲਭਾਅ ਕਰਨਾ" },
+        { es: "Reclamar", en: "To complain", hi: "शिकायत करना", pa: "ਸ਼ਿਕਾਇਤ ਕਰਨਾ" }
+      ]},
+      clima: { name: { en: "Environment", hi: "पर्यावरण", pa: "ਵਾਤਾਵਰਣ" }, words: [
+        { es: "El calentamiento global", en: "Global warming", hi: "वैश्विक तापन", pa: "ਗਲੋਬਲ ਵਾਰਮਿੰਗ" },
+        { es: "La sequía", en: "Drought", hi: "सूखा", pa: "ਸੋਕਾ" },
+        { es: "La inundación", en: "Flood", hi: "बाढ़", pa: "ਹੜ੍ਹ" },
+        { es: "El medio ambiente", en: "Environment", hi: "पर्यावरण", pa: "ਵਾਤਾਵਰਣ" },
+        { es: "Reciclar", en: "To recycle", hi: "रीसायकल करना", pa: "ਰੀਸਾਇਕਲ ਕਰਨਾ" }
+      ]},
+      opiniones: { name: { en: "Opinions", hi: "राय", pa: "ਰਾਏ" }, words: [
+        { es: "Sin embargo", en: "However", hi: "हालाँकि", pa: "ਹਾਲਾਂਕਿ" },
+        { es: "Aunque", en: "Although", hi: "हालाँकि", pa: "ਭਾਵੇਂ" },
+        { es: "Me parece que", en: "It seems to me", hi: "मुझे लगता है", pa: "ਮੈਨੂੰ ਲੱਗਦਾ ਹੈ" },
+        { es: "Por un lado", en: "On one hand", hi: "एक ओर", pa: "ਇੱਕ ਪਾਸੇ" },
+        { es: "En mi opinión", en: "In my opinion", hi: "मेरी राय में", pa: "ਮੇਰੀ ਰਾਏ ਵਿੱਚ" }
+      ]}
+    },
+    quiz: [
+      { q: "¿Qué significa 'El cruce'?", options: ["Crossroads", "Bridge", "Roundabout", "Corner"], correct: "Crossroads" },
+      { q: "¿Qué significa 'La sequía'?", options: ["Flood", "Drought", "Storm", "Snow"], correct: "Drought" },
+      { q: "Completa: ___ llovía, salimos.", options: ["Aunque", "Porque", "Cuando", "Si"], correct: "Aunque" },
+      { q: "¿Qué significa 'Negociar'?", options: ["To negotiate", "To buy", "To sell", "To pay"], correct: "To negotiate" }
+    ],
+    pronunciation: [
+      { es: "El calentamiento global", phonetic: "ehl kah-lehn-tah-MYEHN-toh gloh-BAHL", tip: "Enlace las palabras" },
+      { es: "La contaminación", phonetic: "lah kohn-tah-mee-nah-SYOHN", tip: "La 'ción' suena 'sión'" },
+      { es: "Sin embargo", phonetic: "seen em-BAHR-goh", tip: "Enlace: 'sinembargo'" }
+    ],
+    interaction: [
+      { context: "Direcciones", question: "¿Cómo se llega al aeropuerto?", en: "How to get to the airport?", hi: "हवाई अड्डे तक कैसे पहुँचें?", pa: "ਹਵਾਈ ਅੱਡੇ ਤੱਕ ਕਿਵੇਂ ਪਹੁੰਚੀਏ?", expected: ["siga", "gire", "cruce", "rotonda"], example: "Siga todo recto hasta la rotonda", exampleEn: "Go straight to the roundabout" },
+      { context: "Reclamar", question: "Quiero devolver este producto", en: "I want to return this product", hi: "मैं यह उत्पाद वापस करना चाहता हूँ", pa: "ਮੈਂ ਇਹ ਉਤਪਾਦ ਵਾਪਸ ਕਰਨਾ ਚਾਹੁੰਦਾ ਹਾਂ", expected: ["claro", "sí", "recibo", "garantía"], example: "Claro, ¿tiene el recibo?", exampleEn: "Of course, do you have the receipt?" },
+      { context: "Opinar clima", question: "¿Crees que el cambio climático es grave?", en: "Do you think climate change is serious?", hi: "क्या जलवायु परिवर्तन गंभीर है?", pa: "ਕੀ ਜਲਵਾਯੂ ਪਰਿਵਰਤਨ ਗੰਭੀਰ ਹੈ?", expected: ["creo que", "sí", "por un lado", "sin embargo"], example: "Creo que sí, por un lado hay sequías", exampleEn: "I think so, on one hand there are droughts" }
+    ],
+    roleplay: [
+      { id: "medico_b1", title: "En el médico", scenario: "No te sientes bien", steps: [
+        { them: "¿Qué le pasa?", options: ["Me duele la cabeza y tengo fiebre", "Estoy bien", "Adiós"], correct: 0 },
+        { them: "¿Desde cuándo?", options: ["Desde hace tres días", "Ayer", "No sé"], correct: 0 },
+        { them: "¿Ha tomado medicamento?", options: ["Sí, he tomado paracetamol", "No, nada", "No me acuerdo"], correct: 0 },
+        { them: "Le receto un antibiótico.", options: ["Muchas gracias, doctor", "No quiero", "Es muy caro"], correct: 0 }
+      ]},
+      { id: "aeropuerto_b1", title: "En el aeropuerto", scenario: "Facturas tu equipaje", steps: [
+        { them: "¿Su pasaporte y billete?", options: ["Aquí tiene, gracias", "No tengo", "No entiendo"], correct: 0 },
+        { them: "¿Cuántas maletas?", options: ["Solo una maleta", "Muchas", "Ninguna"], correct: 0 },
+        { them: "¿Ventana o pasillo?", options: ["Ventana, por favor", "Pasillo", "Me da igual"], correct: 0 },
+        { them: "Su vuelo sale a las tres.", options: ["Muchas gracias", "¿Dónde está?", "No entiendo"], correct: 0 }
+      ]}
+    ],
+    phrases: [
+      { es: "Aunque llovía, decidimos salir a caminar", en: "Although it was raining, we decided to go for a walk", hi: "हालाँकि बारिश हो रही थी, हमने टहलने जाने का फैसला किया", pa: "ਭਾਵੇਂ ਮੀਂਹ ਪੈ ਰਿਹਾ ਸੀ, ਅਸੀਂ ਸੈਰ ਕਰਨ ਜਾਣ ਦਾ ਫੈਸਲਾ ਕੀਤਾ" },
+      { es: "Me parece que el cambio climático es urgente", en: "It seems to me that climate change is urgent", hi: "मुझे लगता है कि जलवायु परिवर्तन तत्काल है", pa: "ਮੈਨੂੰ ਲੱਗਦਾ ਹੈ ਕਿ ਜਲਵਾਯੂ ਪਰਿਵਰਤਨ ਤੁਰੰਤ ਹੈ" },
+      { es: "Por un lado es cómodo, pero por otro es caro", en: "On one hand it's convenient, but on the other it's expensive", hi: "एक ओर सुविधाजनक है, लेकिन दूसरी ओर महंगा है", pa: "ਇੱਕ ਪਾਸੇ ਸੁਵਿਧਾਜਨਕ ਹੈ, ਪਰ ਦੂਜੇ ਪਾਸੇ ਮਹਿੰਗਾ ਹੈ" }
+    ]
+  },
+  B2: {
+    categories: {
+      direcciones: { name: { en: "Complex Directions", hi: "जटिल दिशाएँ", pa: "ਜਟਿਲ ਦਿਸ਼ਾਵਾਂ" }, words: [
+        { es: "El desvío", en: "The detour", hi: "मोड़", pa: "ਮੋੜ" },
+        { es: "El peaje", en: "The toll", hi: "टोल", pa: "ਟੋਲ" },
+        { es: "La autopista", en: "The highway", hi: "राजमार्ग", pa: "ਰਾਜਮਾਰਗ" },
+        { es: "El arcén", en: "The shoulder", hi: "सड़क किनारा", pa: "ਸੜਕ ਕਿਨਾਰਾ" }
+      ]},
+      precios: { name: { en: "Finance", hi: "वित्त", pa: "ਵਿੱਤ" }, words: [
+        { es: "La hipoteca", en: "The mortgage", hi: "बंधक", pa: "ਬੰਧਕ" },
+        { es: "El préstamo", en: "The loan", hi: "ऋण", pa: "ਕਰਜ਼ਾ" },
+        { es: "Los intereses", en: "The interest", hi: "ब्याज", pa: "ਵਿਆਜ" },
+        { es: "La cláusula", en: "The clause", hi: "धारा", pa: "ਧਾਰਾ" },
+        { es: "El contrato", en: "The contract", hi: "अनुबंध", pa: "ਇਕਰਾਰਨਾਮਾ" }
+      ]},
+      clima: { name: { en: "Climate", hi: "जलवायु", pa: "ਜਲਵਾਯੂ" }, words: [
+        { es: "El efecto invernadero", en: "Greenhouse effect", hi: "ग्रीनहाउस प्रभाव", pa: "ਗ੍ਰੀਨਹਾਊਸ ਪ੍ਰਭਾਵ" },
+        { es: "La capa de ozono", en: "Ozone layer", hi: "ओज़ोन परत", pa: "ਓਜ਼ੋਨ ਪਰਤ" },
+        { es: "Las energías renovables", en: "Renewable energies", hi: "नवीकरणीय ऊर्जा", pa: "ਨਵਿਆਉਣਯੋਗ ਊਰਜਾ" },
+        { es: "La huella de carbono", en: "Carbon footprint", hi: "कार्बन फुटप्रिंट", pa: "ਕਾਰਬਨ ਫੁੱਟਪ੍ਰਿੰਟ" }
+      ]},
+      argumentar: { name: { en: "Argumentation", hi: "तर्क", pa: "ਤਰਕ" }, words: [
+        { es: "A pesar de", en: "Despite", hi: "के बावजूद", pa: "ਦੇ ਬਾਵਜੂਦ" },
+        { es: "Por lo tanto", en: "Therefore", hi: "इसलिए", pa: "ਇਸ ਲਈ" },
+        { es: "Cabe destacar", en: "It is worth noting", hi: "उल्लेखनीय है", pa: "ਧਿਆਨ ਦੇਣ ਯੋਗ ਹੈ" },
+        { es: "Por consiguiente", en: "Consequently", hi: "इसके परिणामस्वरूप", pa: "ਨਤੀਜੇ ਵਜੋਂ" }
+      ]}
+    },
+    quiz: [
+      { q: "¿Qué significa 'El peaje'?", options: ["The toll", "The highway", "The detour", "The merge"], correct: "The toll" },
+      { q: "¿Qué significa 'La hipoteca'?", options: ["The mortgage", "The loan", "The interest", "The contract"], correct: "The mortgage" },
+      { q: "Completa: ___ del mal tiempo, disfrutamos.", options: ["A pesar", "Porque", "Aunque", "Sin embargo"], correct: "A pesar" },
+      { q: "¿Qué significa 'La huella de carbono'?", options: ["Carbon footprint", "Greenhouse effect", "Ozone layer", "Renewable energy"], correct: "Carbon footprint" }
+    ],
+    pronunciation: [
+      { es: "El efecto invernadero", phonetic: "ehl eh-FEHK-toh een-behr-nah-DEH-roh", tip: "La 'v' suena 'b'" },
+      { es: "La huella de carbono", phonetic: "lah WEH-yah deh kar-BOH-noh", tip: "La 'h' es muda" },
+      { es: "A pesar de", phonetic: "ah peh-SAHR deh", tip: "Enlace las palabras" }
+    ],
+    interaction: [
+      { context: "Argumentar clima", question: "¿Qué medidas deberían tomar los gobiernos?", en: "What measures should governments take?", hi: "सरकारों को क्या करना चाहिए?", pa: "ਸਰਕਾਰਾਂ ਨੂੰ ਕੀ ਕਰਨਾ ਚਾਹੀਦਾ ਹੈ?", expected: ["deberían", "invertir", "renovables", "reducir"], example: "Deberían invertir en energías renovables", exampleEn: "They should invest in renewable energy" },
+      { context: "Contrato", question: "¿Puede explicarme la letra pequeña?", en: "Can you explain the fine print?", hi: "क्या छोटा अक्षर समझा सकते हैं?", pa: "ਕੀ ਛੋਟਾ ਅੱਖਰ ਸਮਝਾ ਸਕਦੇ ਹੋ?", expected: ["claro", "intereses", "cláusula", "plazo"], example: "Claro, cabe destacar que los intereses son variables", exampleEn: "Of course, the interest is variable" }
+    ],
+    roleplay: [
+      { id: "entrevista_b2", title: "Entrevista de trabajo", scenario: "Buscas empleo", steps: [
+        { them: "¿Puede hablarme de su experiencia?", options: ["Tengo cinco años de experiencia", "No tengo", "No entiendo"], correct: 0 },
+        { them: "¿Por qué quiere trabajar aquí?", options: ["Admiro su empresa y quiero desarrollarme", "Por dinero", "No sé"], correct: 0 },
+        { them: "¿Cuáles son sus puntos fuertes?", options: ["Soy responsable y trabajo en equipo", "Ninguno", "No sé"], correct: 0 },
+        { them: "¿Tiene alguna pregunta?", options: ["¿Cuál sería el horario y las condiciones?", "No, gracias", "Adiós"], correct: 0 }
+      ]},
+      { id: "banco_b2", title: "En el banco", scenario: "Abres una cuenta", steps: [
+        { them: "¿En qué puedo ayudarle?", options: ["Quisiera abrir una cuenta corriente", "Vengo a quejarme", "Adiós"], correct: 0 },
+        { them: "¿Qué tipo de cuenta?", options: ["Una cuenta sin comisiones y con tarjeta", "No sé", "Cualquiera"], correct: 0 },
+        { them: "¿Tiene DNI o pasaporte?", options: ["Sí, aquí lo tengo", "No", "Lo he olvidado"], correct: 0 },
+        { them: "¿Desea domiciliar su nómina?", options: ["Sí, ¿qué ventajas tiene?", "No, gracias", "No entiendo"], correct: 0 }
+      ]}
+    ],
+    phrases: [
+      { es: "A pesar de las dificultades, logramos completar el proyecto", en: "Despite the difficulties, we completed the project", hi: "कठिनाइयों के बावजूद, हमने परियोजना पूरी की", pa: "ਮੁਸ਼ਕਲਾਂ ਦੇ ਬਾਵਜੂਦ, ਅਸੀਂ ਪ੍ਰੋਜੈਕਟ ਪੂਰਾ ਕੀਤਾ" },
+      { es: "Cabe destacar que las energías renovables son fundamentales", en: "It is worth noting that renewables are fundamental", hi: "उल्लेखनीय है कि नवीकरणीय ऊर्जा आवश्यक है", pa: "ਧਿਆਨ ਦੇਣ ਯੋਗ ਹੈ ਕਿ ਨਵਿਆਉਣਯੋਗ ਊਰਜਾ ਜ਼ਰੂਰੀ ਹੈ" }
+    ]
+  }
+};
+
+const dictation = {
+  A1: [{ es: "Buenos días" }, { es: "¿Cuánto cuesta?" }, { es: "Hace frío" }],
+  A2: [{ es: "¿Dónde está la estación de tren?" }, { es: "Me gustaría un café con leche" }, { es: "Ayer fui al supermercado" }],
+  B1: [{ es: "Aunque llovía, decidimos salir a caminar" }, { es: "Me parece que el cambio climático es urgente" }],
+  B2: [{ es: "A pesar de las dificultades, logramos completar el proyecto" }, { es: "Cabe destacar que las energías renovables son fundamentales" }]
+};
+
+const badges = [
+  { id: "first_flash", emoji: "📇", name: "Primer paso", desc: "Ver 5 flashcards", check: p => Object.values(p.flashcards).reduce((a,b)=>a+b,0) >= 5 },
+  { id: "flash_master", emoji: "🎓", name: "Vocab Master", desc: "Ver 50 flashcards", check: p => Object.values(p.flashcards).reduce((a,b)=>a+b,0) >= 50 },
+  { id: "first_quiz", emoji: "🧠", name: "Quiz Starter", desc: "1 quiz", check: p => Object.values(p.quizzes).reduce((a,b)=>a+b.attempts,0) >= 1 },
+  { id: "quiz_perfect", emoji: "💯", name: "Perfecto", desc: "4/4 en quiz", check: p => Object.values(p.quizzes).some(q => q.best >= 4) },
+  { id: "first_pron", emoji: "🎤", name: "Buen acento", desc: "1 pronunciación", check: p => Object.values(p.pronunciation).reduce((a,b)=>a+b,0) >= 1 },
+  { id: "pron_master", emoji: "🗣️", name: "Locutor", desc: "10 pronunciaciones", check: p => Object.values(p.pronunciation).reduce((a,b)=>a+b,0) >= 10 },
+  { id: "first_inter", emoji: "💬", name: "Conversador", desc: "1 interacción", check: p => Object.values(p.interaction).reduce((a,b)=>a+b,0) >= 1 },
+  { id: "first_role", emoji: "🎭", name: "Actor", desc: "1 role-play", check: p => Object.values(p.roleplay).reduce((a,b)=>a+b,0) >= 1 },
+  { id: "first_dict", emoji: "✍️", name: "Escritor", desc: "1 dictado", check: p => Object.values(p.dictation).reduce((a,b)=>a+b,0) >= 1 },
+  { id: "all_levels", emoji: "🌟", name: "MCER Completo", desc: "Tocar los 4 niveles", check: p => Object.values(p.flashcards).every(v => v > 0) },
+  { id: "persistent", emoji: "🔥", name: "Persistente", desc: "10 quizzes", check: p => Object.values(p.quizzes).reduce((a,b)=>a+b.attempts,0) >= 10 },
+  { id: "polyglot", emoji: "🌍", name: "Políglota", desc: "100 actividades", check: p => {
+    const total = Object.values(p.flashcards).reduce((a,b)=>a+b,0) + Object.values(p.quizzes).reduce((a,b)=>a+b.attempts,0) + Object.values(p.pronunciation).reduce((a,b)=>a+b,0) + Object.values(p.interaction).reduce((a,b)=>a+b,0) + Object.values(p.roleplay).reduce((a,b)=>a+b,0) + Object.values(p.dictation).reduce((a,b)=>a+b,0);
+    return total >= 100;
+  }}
+];
+
+const levelTest = [
+  { q: "¿Cómo se dice 'Hello'?", options: ["Hola", "Adiós", "Gracias", "Por favor"], correct: 0 },
+  { q: "¿Qué significa '¿Cuánto cuesta?'", options: ["Where?", "How much?", "What time?", "How are you?"], correct: 1 },
+  { q: "Completa: Yo ___ español todos los días.", options: ["estudio", "estudiar", "estudiando", "estudié"], correct: 0 },
+  { q: "¿Qué significa 'La rotonda'?", options: ["Roundabout", "Bridge", "Square", "Street"], correct: 0 },
+  { q: "Completa: ___ llovía, salimos.", options: ["Aunque", "Porque", "Cuando", "Si"], correct: 0 },
+  { q: "¿Qué significa 'La sequía'?", options: ["Flood", "Drought", "Storm", "Snow"], correct: 1 },
+  { q: "Completa: ___ del mal tiempo, disfrutamos.", options: ["A pesar", "Porque", "Aunque", "Sin embargo"], correct: 0 },
+  { q: "¿Qué significa 'La huella de carbono'?", options: ["Carbon footprint", "Greenhouse effect", "Ozone layer", "Renewable energy"], correct: 0 }
+];
+
+let state = {
+  lang: 'en', level: 'A1', tab: 'flashcards', category: 'saludos',
+  flashIndex: 0, revealed: false,
+  quiz: { current: 0, score: 0, questions: [], answered: false },
+  pron: { index: 0, recording: false, transcript: "" },
+  interaction: { index: 0, feedback: null },
+  roleplay: { currentId: null, step: 0, chat: [] },
+  dictation: { index: 0, input: "", checked: false, correct: false },
+  test: { current: 0, score: 0, answered: false, result: null },
+  progress: loadProgress()
+};
+
+function defaultProgress() {
+  return {
+    flashcards: { A1: 0, A2: 0, B1: 0, B2: 0 },
+    quizzes: { A1: { best: 0, attempts: 0 }, A2: { best: 0, attempts: 0 }, B1: { best: 0, attempts: 0 }, B2: { best: 0, attempts: 0 } },
+    pronunciation: { A1: 0, A2: 0, B1: 0, B2: 0 },
+    interaction: { A1: 0, A2: 0, B1: 0, B2: 0 },
+    roleplay: { A1: 0, A2: 0, B1: 0, B2: 0 },
+    dictation: { A1: 0, A2: 0, B1: 0, B2: 0 },
+    badges: []
+  };
+}
+function loadProgress() {
+  try { const s = localStorage.getItem('espanol_v2'); if (s) return { ...defaultProgress(), ...JSON.parse(s) }; } catch(e) {}
+  return defaultProgress();
+}
+function saveProgress() { try { localStorage.setItem('espanol_v2', JSON.stringify(state.progress)); } catch(e) {} }
+function checkBadges() {
+  badges.forEach(b => {
+    if (!state.progress.badges.includes(b.id) && b.check(state.progress)) {
+      state.progress.badges.push(b.id);
+      showToast(`🏆 ¡Logro: ${b.name}!`);
+      saveProgress();
+    }
+  });
+}
+function showToast(msg) {
+  const t = document.createElement('div');
+  t.textContent = msg;
+  t.style.cssText = 'position:fixed;top:20px;left:50%;transform:translateX(-50%);background:#4caf50;color:white;padding:14px 24px;border-radius:12px;font-weight:700;z-index:9999;box-shadow:0 10px 30px rgba(0,0,0,0.3)';
+  document.body.appendChild(t);
+  setTimeout(() => t.remove(), 3000);
+}
+function recordFlashcard() {
+  const max = content[state.level].categories[state.category].words.length;
+  if (state.flashIndex >= state.progress.flashcards[state.level]) {
+    state.progress.flashcards[state.level] = Math.min(max, state.flashIndex + 1);
+    saveProgress(); checkBadges();
+  }
+}
+function recordQuiz(score) { const p = state.progress.quizzes[state.level]; p.attempts++; if (score > p.best) p.best = score; saveProgress(); checkBadges(); }
+function recordPron() { state.progress.pronunciation[state.level]++; saveProgress(); checkBadges(); }
+function recordInteraction() { state.progress.interaction[state.level]++; saveProgress(); checkBadges(); }
+function recordRoleplay() { state.progress.roleplay[state.level]++; saveProgress(); checkBadges(); }
+function recordDictation() { state.progress.dictation[state.level]++; saveProgress(); checkBadges(); }
+
+function speak(text, lang = 'es-ES') {
+  if ('speechSynthesis' in window) {
+    speechSynthesis.cancel();
+    const u = new SpeechSynthesisUtterance(text);
+    u.lang = lang; u.rate = 0.85;
+    speechSynthesis.speak(u);
+  }
+}
+function shuffle(arr) { const a = [...arr]; for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; }
+function normalize(str) { return str.toLowerCase().trim().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[¿?¡!.,;:]/g, ''); }
+
+function render() {
+  const panel = document.getElementById('panel');
+  if (state.tab === 'flashcards') panel.innerHTML = renderFlashcards();
+  else if (state.tab === 'quiz') panel.innerHTML = renderQuiz();
+  else if (state.tab === 'pronunciation') panel.innerHTML = renderPronunciation();
+  else if (state.tab === 'interaction') panel.innerHTML = renderInteraction();
+  else if (state.tab === 'roleplay') panel.innerHTML = renderRoleplay();
+  else if (state.tab === 'dictation') panel.innerHTML = renderDictation();
+  else if (state.tab === 'phrases') panel.innerHTML = renderPhrases();
+  else if (state.tab === 'badges') panel.innerHTML = renderBadges();
+  else if (state.tab === 'test') panel.innerHTML = renderTest();
+  else if (state.tab === 'progress') panel.innerHTML = renderProgress();
+  attachEvents();
+}
+
+function renderFlashcards() {
+  const cat = content[state.level].categories[state.category];
+  const words = cat.words;
+  const w = words[state.flashIndex];
+  let catOptions = Object.keys(content[state.level].categories).map(k =>
+    `<option value="${k}" ${k === state.category ? 'selected' : ''}>${content[state.level].categories[k].name[state.lang]}</option>`
+  ).join('');
+  return `
+    <select class="category-select" id="catSelect">${catOptions}</select>
+    <div class="progress-bar"><div class="progress-fill" style="width: ${((state.flashIndex+1)/words.length)*100}%"></div></div>
+    <div class="flashcard ${state.revealed ? '' : 'hidden'}" id="flashcard">
+      <div class="word">${w.es}</div>
+      <div class="translation">${w[state.lang]}</div>
+      <div class="reveal-msg">👆 Toca para revelar</div>
+      <div class="hint">${state.flashIndex+1} / ${words.length}</div>
+    </div>
+    <div class="controls">
+      <button class="btn btn-secondary" id="prevBtn">← Anterior</button>
+      <button class="btn btn-audio" id="audioBtn">🔊 Escuchar</button>
+      <button class="btn btn-secondary" id="nextBtn">Siguiente →</button>
+    </div>`;
+}
+
+function renderQuiz() {
+  if (!state.quiz.questions.length) startQuiz();
+  if (state.quiz.current >= state.quiz.questions.length) {
+    const pct = Math.round((state.quiz.score / state.quiz.questions.length) * 100);
+    recordQuiz(state.quiz.score);
+    return `<div class="result"><h2>🎉 ¡Completado!</h2><div class="score-big">${state.quiz.score}/${state.quiz.questions.length}</div><p>${pct}%</p><div class="controls"><button class="btn btn-primary" id="restartQuiz">🔄 Otra vez</button></div></div>`;
+  }
+  const q = state.quiz.questions[state.quiz.current];
+  const opts = q.options.map((opt, i) => `<button class="quiz-option" data-opt="${i}">${opt}</button>`).join('');
+  return `<div style="text-align:center;margin-bottom:13px;font-weight:600;font-size:0.9rem;">Puntuación: ${state.quiz.score} / ${state.quiz.questions.length}</div>
+    <div class="progress-bar"><div class="progress-fill" style="width: ${(state.quiz.current/state.quiz.questions.length)*100}%"></div></div>
+    <div class="quiz-question">${q.q}</div><div class="quiz-options">${opts}</div>`;
+}
+function startQuiz() { state.quiz.questions = shuffle(content[state.level].quiz).map(q => ({...q})); state.quiz.current = 0; state.quiz.score = 0; }
+
+function renderPronunciation() {
+  const list = content[state.level].pronunciation;
+  const item = list[state.pron.index];
+  return `<div class="progress-bar"><div class="progress-fill" style="width: ${((state.pron.index+1)/list.length)*100}%"></div></div>
+    <div class="pron-word">${item.es}</div>
+    <div class="pron-phonetic">[${item.phonetic}]</div>
+    <div class="pron-tip">💡 ${item.tip}</div>
+    <div class="controls">
+      <button class="btn btn-audio" id="listenPron">🔊 Escuchar</button>
+      <button class="btn btn-mic ${state.pron.recording ? 'recording' : ''}" id="micBtn">${state.pron.recording ? '⏺️ Grabando...' : '🎤 Repetir'}</button>
+    </div>
+    <div class="transcript-box">${state.pron.transcript || '🎙️ Toca el micrófono...'}</div>
+    <div class="controls"><button class="btn btn-secondary" id="prevPron">←</button><button class="btn btn-secondary" id="nextPron">→</button></div>`;
+}
+
+function renderInteraction() {
+  const list = content[state.level].interaction;
+  const item = list[state.interaction.index];
+  return `<div class="progress-bar"><div class="progress-fill" style="width: ${((state.interaction.index+1)/list.length)*100}%"></div></div>
+    <div class="conv-box"><div class="conv-context">${item.context}</div><div class="conv-text">${item.question}</div></div>
+    <div class="controls"><button class="btn btn-audio" id="listenQuestion">🔊 Escuchar pregunta</button></div>
+    <div style="margin-top:13px;">
+      <input type="text" class="response-input" id="responseInput" placeholder="Tu respuesta..." />
+      <div class="controls">
+        <button class="btn btn-mic" id="micResponse">🎤 Voz</button>
+        <button class="btn btn-primary" id="checkResponse">✅ Comprobar</button>
+      </div>
+    </div>
+    <div>${state.interaction.feedback ? `<div class="feedback ${state.interaction.feedback.type}">${state.interaction.feedback.text}</div>` : ''}</div>
+    <div class="controls" style="margin-top:15px;"><button class="btn btn-secondary" id="prevInter">←</button><button class="btn btn-secondary" id="nextInter">→</button></div>`;
+}
+
+function renderRoleplay() {
+  const scenarios = content[state.level].roleplay;
+  if (!state.roleplay.currentId) {
+    return `<h3 style="margin-bottom:13px;color:#764ba2;">Elige escenario:</h3>` +
+      scenarios.map(s => `<div class="role-scenario" style="cursor:pointer" data-id="${s.id}"><h3>🎭 ${s.title}</h3><p>${s.scenario}</p></div>`).join('');
+  }
+  const sc = scenarios.find(s => s.id === state.roleplay.currentId);
+  if (!sc) { state.roleplay.currentId = null; return renderRoleplay(); }
+  if (state.roleplay.step >= sc.steps.length) {
+    recordRoleplay();
+    return `<div class="result"><h2>🎉 ¡Completado!</h2><p>${sc.title}</p><div class="controls"><button class="btn btn-primary" id="restartRole">🔄 Repetir</button><button class="btn btn-secondary" id="backRole">← Salir</button></div></div>`;
+  }
+  const step = sc.steps[state.roleplay.step];
+  const chat = state.roleplay.chat.map(m => `<div class="chat-msg ${m.who}"><div class="speaker">${m.who === 'them' ? '👤' : '🙋 Tú'}</div><div>${m.text}</div></div>`).join('');
+  const opts = step.options.map((opt, i) => `<button class="role-option" data-opt="${i}">${opt}</button>`).join('');
+  return `<div class="role-scenario"><h3>🎭 ${sc.title}</h3><p>Paso ${state.roleplay.step+1}/${sc.steps.length}</p></div>
+    <div class="chat-window">${chat}</div>
+    <div class="controls"><button class="btn btn-audio" id="listenRole">🔊</button><button class="btn btn-secondary" id="backRole">← Salir</button></div>
+    <div class="role-options">${opts}</div>`;
+}
+
+function renderDictation() {
+  const list = dictation[state.level] || [];
+  const item = list[state.dictation.index];
+  let fb = '';
+  if (state.dictation.checked) fb = state.dictation.correct
+    ? `<div class="feedback success">✅ ¡Perfecto!</div>`
+    : `<div class="feedback info">❌ Correcto: "<strong>${item.es}</strong>"</div>`;
+  return `<div class="progress-bar"><div class="progress-fill" style="width: ${((state.dictation.index+1)/list.length)*100}%"></div></div>
+    <div style="text-align:center;color:#666;margin-bottom:8px;font-size:0.9rem;">✍️ Escucha y escribe</div>
+    <button class="dictation-big-btn" id="dictAudioBtn">🔊</button>
+    <input type="text" class="dictation-input" id="dictInput" placeholder="Escribe lo que oyes..." value="${state.dictation.input}" />
+    <div class="controls"><button class="btn btn-primary" id="checkDict">✅ Comprobar</button><button class="btn btn-secondary" id="nextDict">→</button></div>
+    ${fb}`;
+}
+
+function renderPhrases() {
+  const list = content[state.level].phrases || [];
+  return `<h3 style="margin-bottom:12px;color:#764ba2;">📖 Frases (${state.level})</h3>` +
+    list.map((p, i) => `<div class="phrase-card"><div class="phrase-es">${p.es}</div><div class="phrase-trans">${p[state.lang]}</div><div class="controls" style="margin-top:9px;justify-content:flex-start;"><button class="btn btn-audio" data-phrase-audio="${i}">🔊</button><button class="btn btn-mic" data-phrase-mic="${i}">🎤</button></div></div>`).join('');
+}
+
+function renderBadges() {
+  const unlocked = state.progress.badges;
+  return `<h3 style="margin-bottom:12px;color:#764ba2;">🏆 Logros (${unlocked.length}/${badges.length})</h3>
+    <div class="badges-grid">${badges.map(b => {
+      const has = unlocked.includes(b.id);
+      return `<div class="badge-card ${has ? 'unlocked' : 'locked'}"><div class="badge-emoji">${b.emoji}</div><div class="badge-name">${b.name}</div><div class="badge-desc">${b.desc}</div></div>`;
+    }).join('')}</div>`;
+}
+
+function renderTest() {
+  if (state.test.result) {
+    const lvl = state.test.result;
+    const colors = { A1: '#4caf50', A2: '#8bc34a', B1: '#ff9800', B2: '#f44336' };
+    return `<div class="result"><h2>📝 Tu nivel</h2><div style="font-size:4rem;font-weight:700;color:${colors[lvl]};margin:15px 0;">${lvl}</div><p>Puntuación: ${state.test.score}/${levelTest.length}</p><div class="controls"><button class="btn btn-primary" id="applyLevel">✅ Aplicar nivel ${lvl}</button><button class="btn btn-secondary" id="retestBtn">🔄 Repetir</button></div></div>`;
+  }
+  if (state.test.current >= levelTest.length) {
+    let s = state.test.score, r = 'A1';
+    if (s >= 7) r = 'B2'; else if (s >= 5) r = 'B1'; else if (s >= 3) r = 'A2';
+    state.test.result = r;
+    return renderTest();
+  }
+  const q = levelTest[state.test.current];
+  const opts = q.options.map((opt, i) => `<button class="test-option" data-opt="${i}">${opt}</button>`).join('');
+  return `<div style="text-align:center;font-size:0.85rem;color:#666;margin-bottom:10px;">Pregunta ${state.test.current+1} / ${levelTest.length}</div>
+    <div class="progress-bar"><div class="progress-fill" style="width: ${(state.test.current/levelTest.length)*100}%"></div></div>
+    <div class="test-q">${q.q}</div><div>${opts}</div>`;
+}
+
+function renderProgress() {
+  const p = state.progress;
+  const tf = Object.values(p.flashcards).reduce((a,b)=>a+b,0);
+  const tq = Object.values(p.quizzes).reduce((a,b)=>a+b.attempts,0);
+  const tp = Object.values(p.pronunciation).reduce((a,b)=>a+b,0);
+  const ti = Object.values(p.interaction).reduce((a,b)=>a+b,0);
+  const tr = Object.values(p.roleplay).reduce((a,b)=>a+b,0);
+  const td = Object.values(p.dictation).reduce((a,b)=>a+b,0);
+  return `<h3 style="margin-bottom:12px;color:#764ba2;">📊 Progreso</h3>
+    <div class="stats-grid">
+      <div class="stat-card"><div class="stat-num">${tf}</div><div class="stat-label">Flashcards</div></div>
+      <div class="stat-card"><div class="stat-num">${tq}</div><div class="stat-label">Quizzes</div></div>
+      <div class="stat-card"><div class="stat-num">${tp}</div><div class="stat-label">Pronun.</div></div>
+      <div class="stat-card"><div class="stat-num">${ti}</div><div class="stat-label">Interac.</div></div>
+      <div class="stat-card"><div class="stat-num">${tr}</div><div class="stat-label">Role-plays</div></div>
+      <div class="stat-card"><div class="stat-num">${td}</div><div class="stat-label">Dictados</div></div>
+    </div>
+    <div style="text-align:center;margin-top:15px;"><button class="btn btn-secondary" id="resetProgress">🗑️ Reiniciar progreso</button></div>`;
+}
+
+function attachEvents() {
+  const $ = id => document.getElementById(id);
+  if ($('catSelect')) $('catSelect').onchange = e => { state.category = e.target.value; state.flashIndex = 0; state.revealed = false; render(); };
+  if ($('flashcard')) $('flashcard').onclick = () => { state.revealed = !state.revealed; recordFlashcard(); render(); };
+  if ($('prevBtn')) $('prevBtn').onclick = () => { const len = content[state.level].categories[state.category].words.length; state.flashIndex = (state.flashIndex-1+len)%len; state.revealed = false; render(); };
+  if ($('nextBtn')) $('nextBtn').onclick = () => { const len = content[state.level].categories[state.category].words.length; state.flashIndex = (state.flashIndex+1)%len; state.revealed = false; recordFlashcard(); render(); };
+  if ($('audioBtn')) $('audioBtn').onclick = e => { e.stopPropagation(); speak(content[state.level].categories[state.category].words[state.flashIndex].es); };
+  document.querySelectorAll('.quiz-option').forEach(btn => btn.onclick = () => {
+    const q = state.quiz.questions[state.quiz.current]; if (q.answered) return; q.answered = true;
+    const idx = parseInt(btn.dataset.opt); const ci = q.options.indexOf(q.correct);
+    document.querySelectorAll('.quiz-option').forEach((b,i) => { if (i===ci) b.classList.add('correct'); else if (i===idx) b.classList.add('wrong'); b.disabled = true; });
+    if (idx === ci) state.quiz.score++;
+    setTimeout(() => { state.quiz.current++; render(); }, 1000);
+  });
+  if ($('restartQuiz')) $('restartQuiz').onclick = () => { state.quiz.questions = []; render(); };
+  if ($('listenPron')) $('listenPron').onclick = () => speak(content[state.level].pronunciation[state.pron.index].es);
+  if ($('micBtn')) $('micBtn').onclick = () => startPronRecording();
+  if ($('prevPron')) $('prevPron').onclick = () => { const len = content[state.level].pronunciation.length; state.pron.index = (state.pron.index-1+len)%len; state.pron.transcript = ""; render(); };
+  if ($('nextPron')) $('nextPron').onclick = () => { const len = content[state.level].pronunciation.length; state.pron.index = (state.pron.index+1)%len; state.pron.transcript = ""; render(); };
+  if ($('listenQuestion')) $('listenQuestion').onclick = () => speak(content[state.level].interaction[state.interaction.index].question);
+  if ($('checkResponse')) $('checkResponse').onclick = () => checkInteraction();
+  if ($('micResponse')) $('micResponse').onclick = () => startInteractionRecording();
+  if ($('prevInter')) $('prevInter').onclick = () => { const len = content[state.level].interaction.length; state.interaction.index = (state.interaction.index-1+len)%len; state.interaction.feedback = null; render(); };
+  if ($('nextInter')) $('nextInter').onclick = () => { const len = content[state.level].interaction.length; state.interaction.index = (state.interaction.index+1)%len; state.interaction.feedback = null; render(); };
+  document.querySelectorAll('.role-scenario[data-id]').forEach(card => card.onclick = () => {
+    state.roleplay.currentId = card.dataset.id; state.roleplay.step = 0; state.roleplay.chat = [];
+    const sc = content[state.level].roleplay.find(s => s.id === state.roleplay.currentId);
+    const first = sc.steps[0]; state.roleplay.chat.push({ who: 'them', text: first.them });
+    render(); speak(first.them);
+  });
+  document.querySelectorAll('.role-option').forEach(btn => btn.onclick = () => {
+    const sc = content[state.level].roleplay.find(s => s.id === state.roleplay.currentId);
+    const step = sc.steps[state.roleplay.step];
+    state.roleplay.chat.push({ who: 'you', text: step.options[parseInt(btn.dataset.opt)] });
+    state.roleplay.step++;
+    if (state.roleplay.step < sc.steps.length) { const next = sc.steps[state.roleplay.step]; state.roleplay.chat.push({ who: 'them', text: next.them }); render(); speak(next.them); }
+    else render();
+  });
+  if ($('listenRole')) $('listenRole').onclick = () => { const sc = content[state.level].roleplay.find(s => s.id === state.roleplay.currentId); const step = sc.steps[state.roleplay.step-1] || sc.steps[0]; speak(step.them); };
+  if ($('backRole')) $('backRole').onclick = () => { state.roleplay.currentId = null; state.roleplay.step = 0; state.roleplay.chat = []; render(); };
+  if ($('restartRole')) $('restartRole').onclick = () => { const id = state.roleplay.currentId; state.roleplay.currentId = id; state.roleplay.step = 0; state.roleplay.chat = []; const sc = content[state.level].roleplay.find(s => s.id === id); state.roleplay.chat.push({ who: 'them', text: sc.steps[0].them }); render(); speak(sc.steps[0].them); };
+  if ($('dictAudioBtn')) $('dictAudioBtn').onclick = () => speak(dictation[state.level][state.dictation.index].es);
+  if ($('dictInput')) $('dictInput').oninput = e => { state.dictation.input = e.target.value; };
+  if ($('checkDict')) $('checkDict').onclick = () => { const item = dictation[state.level][state.dictation.index]; const val = $('dictInput').value; state.dictation.checked = true; state.dictation.correct = normalize(val) === normalize(item.es); if (state.dictation.correct) recordDictation(); render(); };
+  if ($('nextDict')) $('nextDict').onclick = () => { const len = dictation[state.level].length; state.dictation.index = (state.dictation.index+1)%len; state.dictation.input = ""; state.dictation.checked = false; state.dictation.correct = false; render(); };
+  document.querySelectorAll('[data-phrase-audio]').forEach(btn => btn.onclick = () => speak(content[state.level].phrases[parseInt(btn.dataset.phraseAudio)].es));
+  document.querySelectorAll('[data-phrase-mic]').forEach(btn => btn.onclick = () => startFreeRecording(content[state.level].phrases[parseInt(btn.dataset.phraseMic)].es));
+  document.querySelectorAll('.test-option').forEach(btn => btn.onclick = () => {
+    if (state.test.answered) return; state.test.answered = true;
+    const idx = parseInt(btn.dataset.opt); const q = levelTest[state.test.current];
+    btn.style.background = idx === q.correct ? '#4caf50' : '#f44336';
+    btn.style.color = 'white';
+    if (idx === q.correct) state.test.score++;
+    setTimeout(() => { state.test.current++; state.test.answered = false; render(); }, 700);
+  });
+  if ($('applyLevel')) $('applyLevel').onclick = () => {
+    const lvl = state.test.result;
+    document.querySelectorAll('.level-btn').forEach(b => b.classList.toggle('active', b.dataset.level === lvl));
+    state.level = lvl; state.category = Object.keys(content[lvl].categories)[0]; state.flashIndex = 0;
+    state.test = { current: 0, score: 0, answered: false, result: null };
+    state.tab = 'flashcards';
+    document.querySelectorAll('.tab').forEach(t => t.classList.toggle('active', t.dataset.tab === 'flashcards'));
+    render(); showToast(`✅ Nivel ${lvl} aplicado`);
+  };
+  if ($('retestBtn')) $('retestBtn').onclick = () => { state.test = { current: 0, score: 0, answered: false, result: null }; render(); };
+  if ($('resetProgress')) $('resetProgress').onclick = () => { if (confirm('¿Reiniciar todo?')) { state.progress = defaultProgress(); saveProgress(); render(); } };
+}
+
+function startPronRecording() {
+  const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+  if (!SR) { alert('Usa Chrome o Edge'); return; }
+  const r = new SR(); r.lang = 'es-ES'; r.interimResults = false; r.maxAlternatives = 1;
+  state.pron.recording = true; render();
+  r.onresult = e => {
+    const t = e.results[0][0].transcript;
+    const exp = content[state.level].pronunciation[state.pron.index].es;
+    const ok = normalize(t).includes(normalize(exp).split(' ')[0]);
+    state.pron.recording = false;
+    state.pron.transcript = ok ? `🎤 "${t}" ✅ ¡Muy bien!` : `🎤 "${t}" ⚠️ Esperado: "${exp}"`;
+    if (ok) recordPron();
+    render();
+  };
+  r.onerror = () => { state.pron.recording = false; state.pron.transcript = '❌ Error al escuchar'; render(); };
+  r.onend = () => { state.pron.recording = false; render(); };
+  r.start();
+}
+function startInteractionRecording() {
+  const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+  if (!SR) { alert('Usa Chrome o Edge'); return; }
+  const r = new SR(); r.lang = 'es-ES'; r.interimResults = false; r.maxAlternatives = 1;
+  r.onresult = e => { const inp = document.getElementById('responseInput'); if (inp) inp.value = e.results[0][0].transcript; };
+  r.start();
+}
+function startFreeRecording(expected) {
+  const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+  if (!SR) { alert('Usa Chrome o Edge'); return; }
+  const r = new SR(); r.lang = 'es-ES'; r.interimResults = false; r.maxAlternatives = 1;
+  showToast('🎤 Escuchando...');
+  r.onresult = e => {
+    const t = e.results[0][0].transcript;
+    if (normalize(t).includes(normalize(expected).split(' ')[0])) { showToast(`✅ "${t}"`); recordPron(); }
+    else showToast(`⚠️ "${t}" — Esperado: "${expected}"`);
+  };
+  r.start();
+}
+function checkInteraction() {
+  const inp = document.getElementById('responseInput'); const resp = inp ? inp.value : '';
+  const item = content[state.level].interaction[state.interaction.index];
+  const ok = item.expected.some(e => normalize(resp).includes(normalize(e)));
+  state.interaction.feedback = ok
+    ? { type: 'success', text: `✅ ¡Bien! Ej: "${item.example}"` }
+    : { type: 'info', text: `💡 Ej: "${item.example}"` };
+  if (ok) recordInteraction();
+  render();
+}
+
+document.querySelectorAll('.lang-btn').forEach(btn => btn.onclick = () => {
+  document.querySelectorAll('.lang-btn').forEach(b => b.classList.remove('active'));
+  btn.classList.add('active'); state.lang = btn.dataset.lang;
+  state.quiz.questions = []; state.interaction.feedback = null;
+  state.roleplay.currentId = null; state.roleplay.step = 0; state.roleplay.chat = [];
+  render();
+});
+document.querySelectorAll('.level-btn').forEach(btn => btn.onclick = () => {
+  document.querySelectorAll('.level-btn').forEach(b => b.classList.remove('active'));
+  btn.classList.add('active'); state.level = btn.dataset.level;
+  state.category = Object.keys(content[state.level].categories)[0];
+  state.flashIndex = 0; state.revealed = false; state.quiz.questions = [];
+  state.pron = { index: 0, recording: false, transcript: "" };
+  state.interaction = { index: 0, feedback: null };
+  state.roleplay = { currentId: null, step: 0, chat: [] };
+  state.dictation = { index: 0, input: "", checked: false, correct: false };
+  render();
+});
+document.querySelectorAll('.tab').forEach(tab => tab.onclick = () => {
+  document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+  tab.classList.add('active'); state.tab = tab.dataset.tab; render();
+});
+
+if ('serviceWorker' in navigator) {
+  window.addEventListener('load', () => navigator.serviceWorker.register('sw.js').catch(e => console.log(e)));
+}
+render();
+</script>
+</body>
+</html>
